@@ -13,6 +13,7 @@ router.delete('/:id/balls/last', validateRequest(V.matchOnly), C.undo);
 router.put('/:id/balls/last', validateRequest(V.addBall), C.correct);
 
 router.post('/:id/batsman', validateRequest(V.player), C.batsman);
+router.post('/:id/batsman/replace', validateRequest(V.replaceBatsman), C.replaceBatsman);
 router.post('/:id/bowler', validateRequest(V.player), C.bowler);
 router.post('/:id/swap-strike', validateRequest(V.matchOnly), C.swap);
 router.post('/:id/end-innings', validateRequest(V.matchOnly), C.endInnings);

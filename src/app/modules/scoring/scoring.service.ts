@@ -205,6 +205,32 @@ const setBatsman = async (uid: string, id: string, playerId: string) => {
   return respond(m);
 };
 
+/**
+ * Replace a batsman who is at the crease: the umpire picked the wrong player, or the batsman retires hurt.
+ * The new batsman takes the same end (and the strike if it was the striker). Runs already scored stay with
+ * the batsman who left; he is not out and can come back later.
+ */
+const replaceBatsman = async (uid: string, id: string, outPlayerId: string, inPlayerId: string) => {
+  const m = await loadOwnedMatch(uid, id);
+  const inn = liveInnings(m);
+  if (inn.striker !== outPlayerId && inn.nonStriker !== outPlayerId) {
+    throw new AppError(400, 'Choose a batsman who is at the crease');
+  }
+  if (inPlayerId === inn.striker || inPlayerId === inn.nonStriker) {
+    throw new AppError(400, 'This batsman is already at the crease');
+  }
+  if (!m.teams[inn.battingTeam].players.some((p) => p.id === inPlayerId)) {
+    throw new AppError(400, `Pick a ${m.teams[inn.battingTeam].name} player`);
+  }
+  if (await Ball.exists({ match: m._id, inningsNo: inn.no, 'wicket.playerOut': inPlayerId })) {
+    throw new AppError(409, 'This batsman is already out');
+  }
+  if (inn.striker === outPlayerId) inn.striker = inPlayerId;
+  else inn.nonStriker = inPlayerId;
+  await m.save();
+  return respond(m);
+};
+
 const setBowler = async (uid: string, id: string, playerId: string, midOver = false) => {
   const m = await loadOwnedMatch(uid, id);
   const inn = liveInnings(m);
@@ -277,5 +303,5 @@ const ballLog = async (uid: string, id: string, innings?: number) => {
 };
 
 export const ScoringServices = {
-  addBall, undoLast, correctLast, setBatsman, setBowler, swapStrike, endInnings, abandon, ballLog,
+  addBall, undoLast, correctLast, setBatsman, replaceBatsman, setBowler, swapStrike, endInnings, abandon, ballLog,
 };

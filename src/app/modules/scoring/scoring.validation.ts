@@ -31,10 +31,19 @@ const player = z.object({
     midOver: z.boolean().optional(),
   }),
 });
+const replaceBatsman = z.object({
+  params: idParams,
+  body: z.object({
+    /** the batsman at the crease who leaves (wrong player picked, or retired hurt) */
+    outPlayerId: z.string().min(1),
+    /** the batsman who takes the same place */
+    inPlayerId: z.string().min(1),
+  }),
+});
 const ballsQuery = z.object({
   params: idParams,
   query: z.object({ innings: z.coerce.number().int().min(1).max(2).optional() }),
 });
 
-export const ScoringValidation = { addBall, matchOnly, player, ballsQuery };
+export const ScoringValidation = { addBall, matchOnly, player, replaceBatsman, ballsQuery };
 export type AddBallInput = z.infer<typeof addBall>['body'];

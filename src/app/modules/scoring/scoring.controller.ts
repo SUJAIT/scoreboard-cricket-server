@@ -17,6 +17,12 @@ const correct = catchAsync(async (req, res) => {
 const batsman = catchAsync(async (req, res) => {
   sendResponse(res, { message: 'Batsman set', data: await S.setBatsman(uid(req), req.params.id, req.body.playerId) });
 });
+const replaceBatsman = catchAsync(async (req, res) => {
+  sendResponse(res, {
+    message: 'Batsman changed',
+    data: await S.replaceBatsman(uid(req), req.params.id, req.body.outPlayerId, req.body.inPlayerId),
+  });
+});
 const bowler = catchAsync(async (req, res) => {
   sendResponse(res, { message: 'Bowler set', data: await S.setBowler(uid(req), req.params.id, req.body.playerId, req.body.midOver) });
 });
@@ -34,4 +40,4 @@ const balls = catchAsync(async (req, res) => {
   sendResponse(res, { data: await S.ballLog(uid(req), req.params.id, innings) });
 });
 
-export const ScoringControllers = { addBall, undo, correct, batsman, bowler, swap, endInnings, abandon, balls };
+export const ScoringControllers = { addBall, undo, correct, batsman, replaceBatsman, bowler, swap, endInnings, abandon, balls };

@@ -93,8 +93,18 @@ const updateMatch = async (uid: string, id: string, p: UpdateMatchInput) => {
   const m = await loadOwnedMatch(uid, id);
   const beforeStart = m.status === 'setup' || m.status === 'toss_done';
 
-  if ((p.overs !== undefined || p.freeHitOnNoBall !== undefined) && !beforeStart) {
-    throw new AppError(409, 'Overs and free-hit rule can only be changed before the match starts');
+  if (p.freeHitOnNoBall !== undefined && !beforeStart) {
+    throw new AppError(409, 'The free-hit rule can only be changed before the match starts');
+  }
+  if (p.overs !== undefined && p.overs !== m.overs && !beforeStart) {
+    if (m.status !== 'live' && m.status !== 'innings_break') {
+      throw new AppError(409, 'Overs can only be changed while the match is being played');
+    }
+    // never at or below what the innings in progress has already bowled: it must still have a ball to play
+    const bowled = m.innings.find((i) => i.status === 'in_progress')?.legalBalls ?? 0;
+    if (p.overs * 6 <= bowled) {
+      throw new AppError(409, `${Math.floor(bowled / 6)}.${bowled % 6} overs are already bowled. Choose more than ${Math.floor(bowled / 6)} overs.`);
+    }
   }
   if (p.title !== undefined) m.title = p.title;
   if (p.venue !== undefined) m.venue = p.venue;
@@ -198,9 +208,9 @@ const openInnings = (m: MatchDoc, no: 1 | 2, o: OpenersInput) => {
   const bowlingTeam = otherTeam(battingTeam);
   const has = (team: TeamKey, pid: string) => m.teams[team].players.some((p) => p.id === pid);
 
-  if (o.striker === o.nonStriker) throw new AppError(400, 'Pick two different batsmen');
-  if (!has(battingTeam, o.striker) || !has(battingTeam, o.nonStriker)) {
-    throw new AppError(400, `Both batsmen must be from ${m.teams[battingTeam].name}`);
+  if (o.nonStriker && o.striker === o.nonStriker) throw new AppError(400, 'Pick two different batsmen');
+  if (!has(battingTeam, o.striker) || (o.nonStriker && !has(battingTeam, o.nonStriker))) {
+    throw new AppError(400, `Batsmen must be from ${m.teams[battingTeam].name}`);
   }
   if (!has(bowlingTeam, o.bowler)) throw new AppError(400, `The bowler must be from ${m.teams[bowlingTeam].name}`);
 
@@ -210,7 +220,7 @@ const openInnings = (m: MatchDoc, no: 1 | 2, o: OpenersInput) => {
     bowlingTeam,
     status: 'in_progress',
     striker: o.striker,
-    nonStriker: o.nonStriker,
+    nonStriker: o.nonStriker ?? null,
     bowler: o.bowler,
     lastOverBowler: null,
     runs: 0,

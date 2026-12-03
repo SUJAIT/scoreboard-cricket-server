@@ -149,17 +149,23 @@ export function inningsScorecard(match: IMatch, inn: IInnings, balls: BallLike[]
   const batted: string[] = [];
   const bowled: string[] = [];
   for (const b of balls) {
-    for (const id of [b.striker, b.nonStriker]) if (!batted.includes(id)) batted.push(id);
+    for (const id of [b.striker, b.nonStriker]) if (id && !batted.includes(id)) batted.push(id);
     if (!bowled.includes(b.bowler)) bowled.push(b.bowler);
   }
   // batsmen at the crease who have not faced a ball yet
   for (const id of [inn.striker, inn.nonStriker]) if (id && !batted.includes(id)) batted.push(id);
 
-  const batting = batted.map((id) => ({
-    ...battingLine(id, balls, names),
-    atCrease: inn.status === 'in_progress' && (inn.striker === id || inn.nonStriker === id),
-    onStrike: inn.status === 'in_progress' && inn.striker === id,
-  }));
+  const batting = batted.map((id) => {
+    const line = battingLine(id, balls, names);
+    const lastAtCrease = inn.striker === id || inn.nonStriker === id;
+    return {
+      ...line,
+      atCrease: inn.status === 'in_progress' && lastAtCrease,
+      onStrike: inn.status === 'in_progress' && inn.striker === id,
+      /** batted, is not out, and left the crease (retired hurt or replaced): can come back later */
+      retired: !line.isOut && !lastAtCrease,
+    };
+  });
   const yetToBat = battingTeam.players.filter((p) => !batted.includes(p.id)).map((p) => ({ playerId: p.id, name: p.name }));
 
   let runningRuns = 0, wicketNo = 0;
