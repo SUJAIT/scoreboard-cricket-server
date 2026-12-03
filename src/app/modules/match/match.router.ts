@@ -16,6 +16,7 @@ router.post('/:id/share/regenerate', validateRequest(V.idParams), C.regenerateSh
 
 router.post('/:id/teams/:team/players', validateRequest(V.addPlayer), C.addPlayer);
 router.patch('/:id/players/:playerId', validateRequest(V.renamePlayer), C.renamePlayer);
+router.delete('/:id/players/:playerId', validateRequest(V.removePlayer), C.removePlayer);
 
 router.post('/:id/toss', validateRequest(V.toss), C.toss);
 router.post('/:id/toss/decision', validateRequest(V.tossDecision), C.tossDecision);

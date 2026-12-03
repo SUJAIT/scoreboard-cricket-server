@@ -46,6 +46,11 @@ const renamePlayer = catchAsync(async (req, res) => {
   sendResponse(res, { message: 'Player renamed', data });
 });
 
+const removePlayer = catchAsync(async (req, res) => {
+  const data = await MatchServices.removePlayer(uid(req), req.params.id, req.params.playerId);
+  sendResponse(res, { message: 'Player removed', data });
+});
+
 const toss = catchAsync(async (req, res) => {
   sendResponse(res, { message: 'Toss done', data: await MatchServices.doToss(uid(req), req.params.id, req.body) });
 });
@@ -64,5 +69,5 @@ const startNextInnings = catchAsync(async (req, res) => {
 
 export const MatchControllers = {
   create, list, get, scorecard, update, regenerateShare, remove,
-  addPlayer, renamePlayer, toss, tossDecision, start, startNextInnings,
+  addPlayer, renamePlayer, removePlayer, toss, tossDecision, start, startNextInnings,
 };

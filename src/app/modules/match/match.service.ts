@@ -170,6 +170,43 @@ const renamePlayer = async (uid: string, id: string, playerId: string, name: str
   return respond(m);
 };
 
+/**
+ * Remove a player who has not taken part yet (added by mistake, or did not turn up).
+ * Anyone who has batted, bowled, been dismissed or taken a catch stays, because the scorecard depends on them.
+ */
+const removePlayer = async (uid: string, id: string, playerId: string) => {
+  const m = await loadOwnedMatch(uid, id);
+  if (m.status === 'completed' || m.status === 'abandoned') throw new AppError(409, 'This match is finished');
+  const team = (['A', 'B'] as TeamKey[]).find((k) => m.teams[k].players.some((p) => p.id === playerId));
+  if (!team) throw new AppError(404, 'Player not found');
+  const players = m.teams[team].players;
+  const index = players.findIndex((p) => p.id === playerId);
+  const player = players[index];
+  if (players.length <= 2) throw new AppError(409, 'A team needs at least 2 players');
+
+  const atWork = m.innings.some((i) => i.striker === playerId || i.nonStriker === playerId || i.bowler === playerId);
+  const played =
+    atWork ||
+    (await Ball.exists({
+      match: m._id,
+      $or: [
+        { striker: playerId },
+        { nonStriker: playerId },
+        { bowler: playerId },
+        { 'wicket.playerOut': playerId },
+        { 'wicket.fielder': player.name },
+      ],
+    }));
+  if (played) {
+    throw new AppError(409, `${player.name} has already played in this match, so cannot be removed. You can rename the player instead.`);
+  }
+
+  players.splice(index, 1);
+  m.markModified('teams');
+  await m.save();
+  return respond(m);
+};
+
 // ---------------- toss & start ----------------
 const doToss = async (uid: string, id: string, p: TossInput) => {
   const m = await loadOwnedMatch(uid, id);
@@ -260,6 +297,7 @@ export const MatchServices = {
   deleteMatch,
   addPlayer,
   renamePlayer,
+  removePlayer,
   doToss,
   tossDecision,
   startMatch,

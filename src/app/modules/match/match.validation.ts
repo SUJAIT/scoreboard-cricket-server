@@ -66,7 +66,7 @@ const tossDecision = z.object({
 
 const openers = z.object({
   striker: z.string().min(1),
-  nonStriker: z.string().min(1),
+  nonStriker: z.string().min(1).optional(),
   bowler: z.string().min(1),
 });
 
@@ -82,6 +82,10 @@ const renamePlayer = z.object({
   body: z.object({ name: z.string().trim().min(1).max(60) }),
 });
 
+const removePlayer = z.object({
+  params: z.object({ id: objectId, playerId: z.string().min(1) }),
+});
+
 const list = z.object({
   query: z.object({
     status: z.enum(['active', 'setup', 'toss_done', 'live', 'innings_break', 'completed', 'abandoned']).optional(),
@@ -95,7 +99,7 @@ const abandon = z.object({
   body: z.object({ reason: z.string().trim().max(120).optional() }),
 });
 
-export const MatchValidation = { idParams, create, update, toss, tossDecision, start, addPlayer, renamePlayer, list, abandon };
+export const MatchValidation = { idParams, create, update, toss, tossDecision, start, addPlayer, renamePlayer, removePlayer, list, abandon };
 export type CreateMatchInput = z.infer<typeof create>['body'];
 export type UpdateMatchInput = z.infer<typeof update>['body'];
 export type TossInput = z.infer<typeof toss>['body'];
